@@ -113,6 +113,10 @@ Developer note: whenever you change files, bump the cache name in `sw.js`
   show a MANUAL tag and sit below that day's timed sessions. Then the last 7 days
   (rose = goal hit, checkerboard = partial, empty = missed), streak and week total. Tap
   any row to edit or delete it.
+- **REPORT.** Days read, hours and pages for the last 7 days, 30 days or all time (your
+  choice is remembered), average minutes per reading day, best streak, a minutes-per-day
+  chart with your goal line and a cumulative pages chart. ALL past 60 days switches to
+  weekly averages. Same numbers as History (saved entries, 3 AM days).
 - **BOOKS.** Total time, last page and session count per book; add or archive books.
 - **SETTINGS.** ACCENT_COLOR picks the accent (yellow, green, blue, red, or mono for
   all-gray); it colors the book the mouse reads, buttons, the timer and streaks, and is

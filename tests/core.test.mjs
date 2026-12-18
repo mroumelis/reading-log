@@ -119,6 +119,64 @@ test('streak: a missed day breaks it', () => {
   assert.equal(C.streak({ '2026-11-21': 60 * MIN, '2026-11-22': 61 * MIN }, '2026-11-22', g), 2);
 });
 
+// ---------------- report ----------------
+test('report on the backfill: 7D / 30D / ALL', () => {
+  const data = withBackfill();
+  const w = C.report(data, '2026-11-22', '7d');
+  assert.equal(w.days.length, 7);
+  assert.equal(w.daysRead, 7); assert.equal(w.totalMin, 410); assert.equal(w.totalPages, 363);
+  assert.equal(w.avgMin, 59); assert.equal(w.bestStreak, 7);
+  const m = C.report(data, '2026-11-22', '30d');
+  assert.equal(m.days.length, 30);
+  assert.equal(m.daysRead, 8); assert.equal(m.totalMin, 470); assert.equal(m.totalPages, 416); assert.equal(m.bestStreak, 8);
+  const a = C.report(data, '2026-11-22', 'all');
+  assert.equal(a.days[0].key, '2026-11-15', 'ALL starts at the first entry');
+  assert.equal(a.totalMin, 470);
+});
+
+test('report matches History for the same days', () => {
+  const data = withBackfill();
+  const wk = C.week(C.dayTotals(data), '2026-11-22', 60 * MIN);
+  assert.equal(C.report(data, '2026-11-22', '7d').totalMin, Math.floor(wk.reduce((x, d) => x + d.ms, 0) / MIN));
+});
+
+test('report uses the pages override and the 3 AM day', () => {
+  const data = withBackfill();
+  data.sessions.find((s) => s.id === 'seed-2026-11-22').pagesOverride = 40;
+  data.sessions.push(timed('late', 'book-bird-by-bird', 'Bird by Bird', '2026-11-23T01:00', 14, '80-95')); // logical Nov 22
+  const r = C.report(data, '2026-11-22', '7d');
+  assert.equal(r.totalMin, 424);
+  assert.equal(r.totalPages, 363 - 47 + 40 + 16);
+});
+
+test('report: best streak and gaps; empty range never divides by zero', () => {
+  const data = C.freshData();
+  for (const d of ['2026-11-01', '2026-11-02', '2026-11-04', '2026-11-05', '2026-11-06']) data.sessions.push(manual('m' + d, null, 'X', d, 10, ''));
+  const r = C.report(data, '2026-11-06', '7d');
+  assert.equal(r.daysRead, 5); assert.equal(r.bestStreak, 3);
+  const e = C.report(C.freshData(), '2026-11-22', '30d');
+  assert.equal(e.daysRead, 0); assert.equal(e.avgMin, 0); assert.equal(e.days.length, 30);
+  const ea = C.report(C.freshData(), '2026-11-22', 'all');
+  assert.equal(ea.days.length, 0);
+  assert.equal(C.reportSeries(ea).points.length, 0);
+});
+
+test('report series: daily points with cumulative pages; weekly past 60 days', () => {
+  const data = withBackfill();
+  const s7 = C.reportSeries(C.report(data, '2026-11-22', '7d'));
+  assert.equal(s7.weekly, false);
+  assert.deepEqual(plain(s7.points.map((p) => p.min)), [60, 60, 60, 60, 60, 64, 46]);
+  assert.equal(s7.points[6].cum, 363);
+  const long = C.freshData();
+  for (let i = 0; i < 100; i++) long.sessions.push(manual('d' + i, null, 'X', C.addDays('2026-08-15', i), 30, ''));
+  const today = C.addDays('2026-08-15', 99);
+  const s = C.reportSeries(C.report(long, today, 'all'));
+  assert.equal(s.weekly, true);
+  assert.equal(s.points.length, 15, '100 days → 14 full weeks + 1 short one');
+  assert.ok(s.points.every((p) => Math.abs(p.min - 30) < 1e-9), 'weekly value is the average per day');
+  assert.equal(s.points[s.points.length - 1].key, C.addDays(today, -6), 'last week ends today');
+});
+
 // ---------------- pages ----------------
 test('roman numerals', () => {
   assert.equal(C.romanToInt('xi'), 11);
