@@ -1831,9 +1831,38 @@ svg { display: block; }
   if (loaded.warning) setTimeout(() => toast(loaded.warning), 600);
   setInterval(() => { if (document.visibilityState === 'visible') tick(); }, 250);
 
+  // ---------- auto-update ----------
+  // Looks for a new version when the app opens, whenever you come back to it, and every 30 min.
+  // When a new version takes over, the page reloads itself, but never while you're typing or
+  // have an entry open: then it waits until you leave the app. Saved data and a running or
+  // stopped timer live in storage, so a reload loses nothing.
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    const hadController = !!navigator.serviceWorker.controller;
+    let reg = null, pending = false, reloading = false;
+    const busy = () => !$('#ov').hidden || (document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName));
+    const reload = () => {
+      if (reloading) return;
+      reloading = true;
+      try { sessionStorage.setItem('readlog.updated', '1'); } catch (e) {}
+      location.reload();
+    };
+    const check = () => { if (reg) reg.update().catch(() => {}); };
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return; // very first install: this page is already the newest
+      if (busy()) pending = true; else reload();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && pending) reload();
+      if (document.visibilityState === 'visible') check();
+    });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((r) => { reg = r; check(); }).catch(() => {});
+    });
+    setInterval(check, 30 * 60 * 1000);
   }
+  try {
+    if (sessionStorage.getItem('readlog.updated')) { sessionStorage.removeItem('readlog.updated'); setTimeout(() => toast('Updated to the latest version'), 400); }
+  } catch (e) {}
 })();
 </script>
 </body>

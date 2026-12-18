@@ -74,11 +74,14 @@ change when you re-add it**, and re-adding wipes the app's data. So:
 4. In Safari, open your URL, pull down to refresh, then Share → **Add to Home Screen**.
 5. Open the new app → SETTINGS → **RESTORE BACKUP** → pick your backup.
 
-If you don't care about the new icon, you can skip all that: just open the installed app
-twice (once to download the update in the background, once to see it).
+If you don't care about the new icon, you can skip all that: the app **updates itself**.
+Each time you open it (or come back to it) it checks for a new version, and when one is
+ready it reloads by itself and says "Updated to the latest version". It never reloads
+while you're typing or have an entry open; it waits until you leave the app. Offline, it
+opens the last saved copy.
 
 Developer note: whenever you change files, bump the cache name in `sw.js`
-(`reading-log-v4` → `reading-log-v5`) so old files are cleared out.
+(`reading-log-v7` → `reading-log-v8`) so old files are cleared out.
 
 ## How it works
 
